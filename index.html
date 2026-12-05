@@ -122,16 +122,16 @@ html,body{height:100%;background:#0b1622;overflow:hidden;
       </ol>
     </div>
     <div class="qrbox">
-      <div class="qrframe"><div id="qr"><div class="empty">請先在下方貼上<br>Google 表單連結</div></div></div>
+      <div class="qrframe"><div id="qr"><div class="empty">QR Code 載入中…</div></div></div>
       <div class="scan">掃碼作答，不用登入</div>
       <div class="hint">暱稱與意見選填，會顯示在投影幕上</div>
     </div>
     <div id="setup">
-      <input id="url" type="url" placeholder="貼上 Google 表單的連結（https://forms.gle/…）" aria-label="Google 表單連結">
+      <input id="url" type="url" placeholder="貼上投票頁網址（https://…）" aria-label="Google 表單連結">
       <button id="make">產生 QR Code</button>
     </div>
     <div id="msg" style="position:absolute;left:80px;bottom:8px"></div>
-    <button id="change">更換表單連結</button>
+    <button id="change">更換投票網址</button>
     <div class="pg">3</div>
   </section>
 
@@ -206,15 +206,16 @@ html,body{height:100%;background:#0b1622;overflow:hidden;
   document.getElementById('make').onclick=function(){
     var u=input.value.trim();
     if(!/^https?:\/\//i.test(u)){ msg.textContent='連結要以 https:// 開頭，請從 Google 表單「傳送」複製。'; return; }
-    if(draw(u)){ try{localStorage.setItem(KEY,u)}catch(e){} }
+    draw(u);
   };
   input.addEventListener('keydown',function(e){ if(e.key==='Enter') document.getElementById('make').click(); });
   change.onclick=function(){
     setup.classList.remove('hide'); change.classList.remove('show'); input.focus();
   };
 
-  var saved=null; try{saved=localStorage.getItem(KEY)}catch(e){}
-  if(saved){ input.value=saved; window.addEventListener('load',function(){draw(saved)}); }
+  var VOTE_URL='https://tpc079626.github.io/winter-briefing-live.github.io/';
+  input.value=VOTE_URL;
+  window.addEventListener('load',function(){draw(VOTE_URL)});
 })();
 </script>
 <script>
