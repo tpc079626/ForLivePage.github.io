@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>冬季保暖小調查</title>
+<style>
+:root{--ink:#14263A;--frost:#3E7CA6;--ice:#E8F1F6;--alert:#F28C28;--mute:#5B6F82}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif;background:var(--ice);color:var(--ink);padding:20px 16px 40px}
+main{max-width:520px;margin:0 auto}
+h1{font-size:26px;margin-bottom:6px}
+.sub{color:var(--mute);margin-bottom:22px;font-size:16px}
+fieldset{border:0;background:#fff;border-radius:14px;padding:18px 18px 20px;margin-bottom:16px;border-left:8px solid var(--frost)}
+legend{float:left;width:100%;font-size:19px;font-weight:700;line-height:1.5;margin-bottom:14px}
+.opts{clear:both;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.opts input{position:absolute;opacity:0}
+.opts label{display:block;text-align:center;font-size:24px;font-weight:800;padding:16px 0;border-radius:12px;border:3px solid var(--frost);color:var(--frost);background:#fff;cursor:pointer}
+.opts input:checked+label.y{background:var(--frost);color:#fff}
+.opts input:checked+label.n{background:var(--alert);border-color:var(--alert);color:var(--ink)}
+.opts input:focus-visible+label{outline:3px solid var(--ink);outline-offset:2px}
+button{width:100%;font:inherit;font-size:22px;font-weight:800;padding:16px;border:0;border-radius:12px;background:var(--ink);color:#fff;cursor:pointer}
+button:disabled{opacity:.5}
+.field{margin-bottom:16px}.field label{display:block;font-weight:700;margin-bottom:6px}.field input,.field textarea{width:100%;font:inherit;font-size:18px;padding:12px 14px;border:2px solid var(--frost);border-radius:10px;background:#fff;color:var(--ink)}.field textarea{min-height:96px;resize:vertical}
+#err{color:#B3261E;margin-top:12px;min-height:24px;font-size:16px}
+#thanks{display:none;text-align:center;padding-top:80px}
+#thanks h1{font-size:34px;margin-bottom:12px}
+#thanks button{width:auto;font-size:16px;font-weight:500;background:transparent;color:var(--mute);text-decoration:underline;margin-top:30px;padding:6px}
+</style>
+</head>
+<body>
+<main>
+<div id="form">
+  <h1>冬季保暖小調查</h1>
+  <p class="sub">不需要登入。暱稱和意見可以不填，有填的話會顯示在投影幕上。</p>
+  <div class="field"><label for="nick">暱稱（選填）</label><input id="nick" maxlength="12" autocomplete="off" placeholder="例如：小明"></div>
+  <div id="qs"></div>
+  <div class="field"><label for="note">其他意見（選填）</label><textarea id="note" maxlength="100" placeholder="想補充的想法，最多 100 字"></textarea></div>
+  <button id="go">送出</button>
+  <div id="err" role="alert"></div>
+</div>
+<div id="thanks">
+  <h1>謝謝您的回答</h1>
+  <p class="sub">請看投影幕上的即時結果。</p>
+  <button id="again">重新填寫（測試用）</button>
+</div>
+</main>
+<script>
+var DB='https://winter-poll-2026-default-rtdb.asia-southeast1.firebasedatabase.app';
+var Q=['您是否採用洋蔥式穿衣？','您有做好戴帽子保暖嗎？','您有做好頸部圍巾保暖嗎？','您的工作是否長期暴露於低溫環境？'];
+var qs=document.getElementById('qs');
+Q.forEach(function(t,i){
+  var k=i+1;
+  qs.insertAdjacentHTML('beforeend',
+   '<fieldset><legend>'+k+'. '+t+'</legend><div class="opts">'+
+   '<span><input type="radio" name="q'+k+'" id="q'+k+'y" value="y"><label class="y" for="q'+k+'y">是</label></span>'+
+   '<span><input type="radio" name="q'+k+'" id="q'+k+'n" value="n"><label class="n" for="q'+k+'n">否</label></span>'+
+   '</div></fieldset>');
+});
+var form=document.getElementById('form'),thanks=document.getElementById('thanks'),err=document.getElementById('err'),go=document.getElementById('go');
+function showThanks(){form.style.display='none';thanks.style.display='block'}
+try{ if(localStorage.getItem('winter_voted')==='1') showThanks(); }catch(e){}
+go.onclick=function(){
+  var body={t:Date.now()};
+  for(var k=1;k<=4;k++){
+    var c=document.querySelector('input[name=q'+k+']:checked');
+    if(!c){err.textContent='第 '+k+' 題還沒回答。';return;}
+    body['q'+k]=c.value;
+  }
+  var nk=document.getElementById('nick').value.trim(),nt=document.getElementById('note').value.trim();
+  if(nk)body.nick=nk;if(nt)body.note=nt;
+  err.textContent='';go.disabled=true;go.textContent='送出中…';
+  fetch(DB+'/poll/votes.json',{method:'POST',body:JSON.stringify(body)})
+   .then(function(r){if(!r.ok)throw 0;try{localStorage.setItem('winter_voted','1')}catch(e){}showThanks()})
+   .catch(function(){err.textContent='送出失敗，請確認網路後再按一次。'})
+   .then(function(){go.disabled=false;go.textContent='送出'});
+};
+document.getElementById('again').onclick=function(){
+  try{localStorage.removeItem('winter_voted')}catch(e){}
+  document.querySelectorAll('input[type=radio]').forEach(function(r){r.checked=false});document.getElementById('nick').value='';document.getElementById('note').value='';
+  thanks.style.display='none';form.style.display='block';
+};
+</script>
+</body>
+</html>
